@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ChatGPT - ?q= + Extra High + autoenviar
 // @namespace    chatgpt.extra-high-autosend
-// @version      1.3.14
-// @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Extra High y envía una vez.
+// @version      1.4.0
+// @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Instant y envía una vez.
 // @homepageURL  https://github.com/alexx-ftw/chatgpt-extra-high-autosend
 // @supportURL   https://github.com/alexx-ftw/chatgpt-extra-high-autosend/issues
 // @updateURL    https://raw.githubusercontent.com/alexx-ftw/chatgpt-extra-high-autosend/main/chatgpt-extra-high.meta.js
@@ -27,7 +27,7 @@
   if (window.top !== window.self || url.pathname !== '/' ||
       !prompt?.trim() || prompt.trim() === '%s') return;
 
-  const VERSION = '1.3.14';
+  const VERSION = '1.4.0';
   const RUN_KEY = '__chatgptQExtraHighV1__';
   const previousRun = window[RUN_KEY];
   if (!previousRun) window[RUN_KEY] = VERSION;
@@ -40,7 +40,7 @@
   const POLL_MS = 100; // Respaldo para cambios sin eventos DOM.
   const READY_STABLE_MS = 60;
   const SEND_STABLE_MS = 80;
-  const TARGET_EFFORT = 'max'; // «Extra High» en el HTML facilitado.
+  const TARGET_EFFORT = 'instant';
   const STATUS_ID = 'cgpt-q-extra-high-v131-status';
   const startedAt = Date.now();
   const deadline = startedAt + TIMEOUT_MS;
@@ -215,7 +215,7 @@
     .map(value => value.toLowerCase().replace(/[-\s]+/g, ' '));
   const targetLabel = text => {
     const levels = levelNames(text);
-    return levels.length > 0 && levels.every(level => level === 'extra high' || level === 'extra alto');
+    return levels.length > 0 && levels.every(level => level === TARGET_EFFORT);
   };
   const effortLabel = trigger => {
     const preferred = trigger?.querySelector('[class*="ModelPickerTriggerLabel-"], [data-testid="model-switcher-label"]');
@@ -239,15 +239,14 @@
     return candidates.length === 1 ? candidates[0] : null;
   }
 
-  function isExtraHigh() {
+  function isInstant() {
     const trigger = effort();
     if (!trigger || trigger.matches(':disabled') || trigger.getAttribute('aria-disabled') === 'true') return false;
     const value = trigger.getAttribute('data-selected-reasoning-effort');
     const label = effortLabel(trigger);
-    if (targetLabel(label)) return !value || [TARGET_EFFORT, 'xhigh', 'extra_high'].includes(value);
-    // Max puede ser un nivel distinto. Solo el valor explícito xhigh sirve sin etiqueta.
-    if (levelNames(label).length) return false;
-    return ['xhigh', 'extra_high'].includes(value);
+    // «none» por sí solo también puede significar otro modo.
+    if (levelNames(label).length) return targetLabel(label) && (!value || [TARGET_EFFORT, 'none'].includes(value));
+    return value === TARGET_EFFORT;
   }
 
   function sendCandidates(input, namedOnly = false) {
@@ -274,12 +273,12 @@
     const input = editor(), trigger = effort();
     const candidates = sendCandidates(input);
     const text = !input ? 'ausente' : matchesPrompt(input) ? 'coincide' : normalize(textOf(input)) ? 'distinto' : 'vacío';
-    const target = isExtraHigh();
+    const target = isInstant();
     const open = trigger?.getAttribute('aria-expanded') === 'true';
     const button = candidates.length === 1 && enabled(candidates[0]) ? candidates[0] : null;
     const sendState = candidates.length > 1 ? 'ambiguo' : !candidates.length ? 'ausente' : button ? 'listo' : 'deshabilitado';
     const summary = 'texto=' + text + '; editor=' + (enabled(input) ? 'listo' : 'no disponible') +
-      '; nivel=' + (effortLabel(trigger).slice(0, 100) || 'desconocido') + '; Extra High=' + target +
+      '; nivel=' + (effortLabel(trigger).slice(0, 100) || 'desconocido') + '; Instant=' + target +
       '; menú=' + (open ? 'abierto' : 'cerrado') + '; envío=' + sendState;
     return { input, trigger, text, target, open, button, summary };
   }
@@ -348,7 +347,7 @@
     const power = readPower();
     // No incluye el prompt, mensajes, cookies, tokens ni HTML de la página.
     return [
-      'ChatGPT Extra High v' + VERSION,
+      'ChatGPT Instant v' + VERSION,
       'Paso: ' + phase,
       'Otra ejecución previa: ' + Boolean(previousRun),
       'Parámetro: ' + QUERY_KEYS.filter(key => url.searchParams.has(key)).join(', '),
@@ -395,7 +394,7 @@
         'background:#202124;color:#fff;font:13px/1.5 system-ui,sans-serif;' +
         'box-shadow:0 4px 20px #0004;pointer-events:auto;white-space:pre-wrap;';
       const title = document.createElement('strong');
-      title.textContent = 'Extra High · v' + VERSION;
+      title.textContent = 'Instant · v' + VERSION;
       title.style.cssText = 'display:block;margin-bottom:6px;font:600 13px system-ui;color:#fff;';
       const status = document.createElement('div');
       status.setAttribute('role', 'status');
@@ -585,9 +584,8 @@
     return owned.length ? owned : menus;
   }
 
-  function findExtraHighOption() {
-    const labelMatches = text => /^(?:extra[\s-]+high|extra[\s-]+alto)$/i
-      .test(normalize(text).replace(/\s+/g, ' '));
+  function findInstantOption() {
+    const labelMatches = text => /^instant$/i.test(normalize(text));
     const candidates = new Set();
     for (const scope of menuScopes()) {
       for (const node of scope.querySelectorAll('[role="menuitemradio"], [role="menuitem"], ' +
@@ -595,9 +593,12 @@
         if (!enabled(node) || node.matches('[data-model-picker-view-toggle], [data-reasoning-slider]')) continue;
         const byValue = node.getAttribute('data-reasoning-effort') === TARGET_EFFORT ||
           node.getAttribute('data-value') === TARGET_EFFORT;
-        const byLabel = labelMatches(node.getAttribute('aria-label')) || labelMatches(textOf(node)) ||
-          [...node.querySelectorAll('span, div, p')].some(child => labelMatches(child.textContent));
-        if (byValue || byLabel) candidates.add(node);
+        const label = selectedLabelText(node);
+        const aria = node.getAttribute('aria-label');
+        if ((byValue || labelMatches(aria) || labelMatches(label) ||
+            [...node.querySelectorAll('span, div, p')].some(child => visible(child) && labelMatches(selectedLabelText(child)))) &&
+            (!levelNames(label).length || targetLabel(label)) &&
+            (!levelNames(aria).length || targetLabel(aria))) candidates.add(node);
       }
     }
     return [...candidates].sort((a, b) => a.textContent.length - b.textContent.length)[0];
@@ -638,7 +639,13 @@
   function readPower() {
     const control = findPowerSlider();
     if (!control) return null;
-    const thumb = control.matches('[role="slider"]') ? control : control.querySelector('[role="slider"]');
+    // En el selector combinado, la fila de teclado y la pista son hermanas.
+    const picker = control.closest('[data-model-picker-view]');
+    const tracks = picker ? [...picker.querySelectorAll('[data-model-picker-power-slider]')].filter(visible) : [];
+    const container = control.querySelector('[data-model-picker-power-slider]') ||
+      (tracks.length === 1 ? tracks[0] : null);
+    const thumb = control.matches('[role="slider"]') ? control :
+      control.querySelector('[role="slider"]') || container?.querySelector('[role="slider"]');
     const descriptions = (control.getAttribute('aria-describedby') || '').split(/\s+/)
       .map(id => document.getElementById(id)).filter(Boolean);
     const announcement = descriptions.find(node => node.getAttribute('role') === 'status') || descriptions[0];
@@ -651,20 +658,20 @@
     const value = number('aria-valuenow');
     const min = number('aria-valuemin');
     const max = number('aria-valuemax');
-    const container = control.querySelector('[data-model-picker-power-slider]');
+
     const root = thumb?.closest('[data-orientation][aria-disabled], [data-orientation][data-disabled]') ||
       container?.firstElementChild || control;
     const disabled = !enabled(control) || !!control.closest('[aria-disabled="true"], [data-disabled]') ||
       root?.getAttribute('aria-disabled') === 'true' || root?.hasAttribute('data-disabled') ||
       !!root?.querySelector('[aria-disabled="true"], [data-disabled]');
-    // La posición máxima puede ser Pro. Nunca utilizar End ni asumir max=Extra High.
+
     return { control, root, thumb, label, value, min, max, disabled, key: String(value) + '|' + label };
   }
 
   function powerIsTarget(state) {
     if (!state) return false;
     // La etiqueta asociada al control tiene prioridad sobre una cifra de posición.
-    return state.label ? targetLabel(state.label) && !/\bpro\b/i.test(state.label) : isExtraHigh();
+    return state.label ? targetLabel(state.label) && !/\bpro\b/i.test(state.label) : isInstant();
   }
 
   async function waitForPowerChange(previous) {
@@ -675,6 +682,9 @@
       const state = readPower();
       if (state && state.key !== previous.key) {
         if (last !== state.key) { last = state.key; since = Date.now(); }
+        // Si posición y anuncio ya avanzaron juntos no hay que esperar otro ciclo.
+        if (state.value !== previous.value && state.label && state.label !== previous.label &&
+            !powerIsTarget(state)) return state;
         if (Date.now() - since >= READY_STABLE_MS) return state;
       } else {
         last = '';
@@ -757,34 +767,26 @@
   async function adjustPower() {
     let state = readPower();
     if (!state) throw new Error('No aparece el control Power.');
-    let direction = /\bpro\b/i.test(state.label) ||
-      (state.max !== null && state.value === state.max) ? -1 : 1;
+    const direction = -1;
     const visited = new Set();
     for (let step = 0; step < 20; step++) {
       guard();
       state = readPower();
       if (!state) throw new Error('El control Power ha desaparecido.');
       if (state.disabled) throw new Error('El control Power está deshabilitado.');
-      if (powerIsTarget(state)) { record('Extra High leído en Power: ' + state.key); return; }
-      if (state.value !== null && state.min !== null && state.max !== null) {
-        if (state.value >= state.max) direction = -1;
-        if (state.value <= state.min) direction = 1;
-      }
+      if (powerIsTarget(state)) { record('Instant leído en Power: ' + state.key); return; }
+      if (state.value !== null && state.min !== null && state.value <= state.min) break;
       const visit = state.key + '|' + direction;
       if (visited.has(visit)) break;
       visited.add(visit);
-      notify('Paso 2/3 · Seleccionando Extra High\nNivel detectado: ' + (state.label || effortLabel(effort())));
-      let changed = await movePower(state, direction);
-      if (!changed) {
-        direction *= -1;
-        changed = await movePower(readPower() || state, direction);
-      }
+      notify('Paso 2/3 · Seleccionando Instant\nNivel detectado: ' + (state.label || effortLabel(effort())));
+      const changed = await movePower(state, direction);
       if (!changed) {
         throw new Error('E22: Power no respondió al teclado ni al control interno. ' +
           'Nivel: ' + (state.label || 'desconocido') + '. Usa «Copiar diagnóstico».');
       }
     }
-    throw new Error('E23: No encontré Extra High entre los niveles de Power. No envío con otro nivel.');
+    throw new Error('E23: No encontré Instant entre los niveles de Power. No envío con otro nivel.');
   }
 
   async function openEffortMenu() {
@@ -802,7 +804,7 @@
       const until = Math.min(deadline, Date.now() + 1_200);
       while (Date.now() < until) {
         guard();
-        if (opened() || findPowerSlider() || findExtraHighOption()) return;
+        if (opened() || findPowerSlider() || findInstantOption()) return;
         await waitForChange(Math.min(POLL_MS, Math.max(1, until - Date.now())));
       }
     }
@@ -843,17 +845,17 @@
       const label = effortLabel(trigger);
       const value = trigger?.getAttribute('data-selected-reasoning-effort');
       const open = trigger?.getAttribute('aria-expanded') === 'true' || menuScopes().length > 0;
-      const target = isExtraHigh();
+      const target = isInstant();
       const usable = Boolean(trigger && enabled(trigger));
       // Diagnóstico categórico: no guardar HTML, IDs ni etiquetas arbitrarias.
-      const labelState = !label ? 'ausente' : targetLabel(label) ? 'Extra High' :
+      const labelState = !label ? 'ausente' : targetLabel(label) ? 'Instant' :
         levelNames(label).length ? 'otro nivel' : 'no reconocida';
       const valueState = !value ? 'ausente' :
-        ['max', 'xhigh', 'extra_high'].includes(value) ? value : 'otro';
+        ['instant', 'none'].includes(value) ? value : 'otro';
       const summary = 'selector=' + (trigger ? 'presente' : 'ausente') +
         '; control=' + (usable ? 'habilitado' : 'no interactuable') +
         '; etiqueta=' + labelState + '; atributo=' + valueState +
-        '; menú=' + (open ? 'abierto' : 'cerrado') + '; Extra High=' + target;
+        '; menú=' + (open ? 'abierto' : 'cerrado') + '; Instant=' + target;
       if (summary !== lastEffortConfirmation) {
         lastEffortConfirmation = summary;
         record('Confirmación del selector: ' + summary);
@@ -863,33 +865,33 @@
       return usable && target && !open ? trigger : null;
     }, TIMEOUT_MS, READY_STABLE_MS);
     if (confirmed) return confirmed;
-    throw new Error('El botón no confirma Extra High después de cerrar Power. ' +
+    throw new Error('El botón no confirma Instant después de cerrar Power. ' +
       'Agotado el plazo global; no se ha enviado. Último estado: ' + lastEffortConfirmation);
   }
 
-  async function selectExtraHigh() {
+  async function selectInstant() {
     // No abrir de nuevo un selector ya confirmado y cerrado.
-    if (isExtraHigh() && effort()?.getAttribute('aria-expanded') !== 'true') return;
+    if (isInstant() && effort()?.getAttribute('aria-expanded') !== 'true') return;
     let trigger = await waitFor(() => {
       const node = effort();
       return node && !node.matches(':disabled') && node.getAttribute('aria-disabled') !== 'true' && node;
     }, 'No aparece el selector de Thinking effort.', TIMEOUT_MS, READY_STABLE_MS);
     try {
       const openState = readPower();
-      if (isExtraHigh() && (!openState || powerIsTarget(openState))) return;
+      if (isInstant() && (!openState || powerIsTarget(openState))) return;
       await openEffortMenu();
-      const control = await waitFor(() => findPowerSlider() || findExtraHighOption(),
-        'No aparece Power ni una opción Extra High habilitada.', MENU_TIMEOUT_MS);
+      const control = await waitFor(() => findPowerSlider() || findInstantOption(),
+        'No aparece Power ni una opción Instant habilitada.', MENU_TIMEOUT_MS);
       if (control.matches('[data-reasoning-slider], [role="slider"]')) {
         await adjustPower();
       } else {
         control.focus({ preventScroll: true });
         control.click();
-        await waitForValue(isExtraHigh, 500, READY_STABLE_MS);
-        if (!isExtraHigh() && control.isConnected) {
+        await waitForValue(isInstant, 500, READY_STABLE_MS);
+        if (!isInstant() && control.isConnected) {
           record('Opción clásica: respaldo Enter.');
           pressKey(control, 'Enter');
-          await waitForValue(isExtraHigh, 300, READY_STABLE_MS);
+          await waitForValue(isInstant, 300, READY_STABLE_MS);
         }
       }
     } finally {
@@ -1005,7 +1007,7 @@
   }
 
   async function waitForReadyToSend() {
-    const message = 'El texto, Extra High o el botón Enviar no quedaron listos. No se ha enviado.';
+    const message = 'El texto, Instant o el botón Enviar no quedaron listos. No se ha enviado.';
     let candidate = null, since = 0, badSince = null, blankSince = null;
     let repairs = 0, refills = 0;
     while (Date.now() <= deadline) {
@@ -1044,9 +1046,9 @@
       if (enabled(state.input) && state.text === 'coincide' && state.trigger && !state.target && !state.open) {
         badSince ??= now;
         if (now - badSince >= 250) {
-          if (repairs++ >= 2) throw new Error(message + ' El nivel no se mantiene en Extra High.');
-          record('Nivel cambiado durante la preparación: recuperando Extra High (' + repairs + '/2).');
-          try { await selectExtraHigh(); } catch (error) { throw new Error(message + ' ' + error.message); }
+          if (repairs++ >= 2) throw new Error(message + ' El nivel no se mantiene en Instant.');
+          record('Nivel cambiado durante la preparación: recuperando Instant (' + repairs + '/2).');
+          try { await selectInstant(); } catch (error) { throw new Error(message + ' ' + error.message); }
           badSince = null;
           continue;
         }
@@ -1240,10 +1242,10 @@
       '; data-composer-markdown=' + Boolean(editor()?.hasAttribute('data-composer-markdown')));
     phase = '2/3 Selector';
     notify('Paso 2/3 · Texto cargado. Abriendo selector…\nEscape cancela el autoenvío.');
-    await selectExtraHigh();
+    await selectInstant();
     guard();
     phase = '3/3 Envío';
-    notify('Paso 3/3 · Extra High confirmado. Preparando envío…');
+    notify('Paso 3/3 · Instant confirmado. Preparando envío…');
     // El cambio de esfuerzo puede reconstruir el editor. No enviar vacío.
     await ensurePrompt(0);
 
@@ -1290,7 +1292,7 @@
     captureStop();
     finished = true;
     cleanup();
-    console.warn('[ChatGPT q → Extra High]', error.message);
+    console.warn('[ChatGPT q → Instant]', error.message);
     notify('Detenido en ' + phase + '\n' + error.message + '\nUsa «Copiar diagnóstico».', true);
   });
 })();

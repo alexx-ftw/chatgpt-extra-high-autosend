@@ -32,10 +32,10 @@ for (const [name, nextUrl] of [
   ['q consumed into prompt', '?prompt=Test%20prompt'],
   ['classic and temporary parameters', '?q=Test%20prompt&oauth_return_surface=classic&temporary-chat=true']
 ]) {
-  test('legacy pill already on Extra High sends once: ' + name, async () => {
+  test('legacy pill already on Instant sends once: ' + name, async () => {
     const page = legacyComposer({ nextUrl });
     assert.equal(page.findEffort(), page.trigger);
-    assert.equal(page.isExtraHigh(), true);
+    assert.equal(page.isInstant(), true);
     await page.run();
     assert.equal(page.sends, 1);
     assert.equal(page.createdPanels, 0);
@@ -51,20 +51,20 @@ test('legacy pill can reuse the existing power slider workflow', async () => {
   const page = legacyComposer({ pro: true });
   await page.run();
   assert.equal(page.sends, 1);
-  assert.equal(page.trigger.innerText, 'Extra High');
+  assert.equal(page.trigger.innerText, 'Instant');
   assert.equal(page.createdPanels, 0);
 });
 
-for (const label of ['Medium', 'High', 'Extra High', 'Pro', 'Max', 'Ultra', 'Persistent', 'Extra Alto']) {
+for (const label of ['Medium', 'High', 'Instant', 'Pro', 'Max', 'Ultra', 'Persistent', 'Extra Alto']) {
   test('legacy discovery recognizes exactly one displayed effort: ' + label, () => {
     const page = legacyComposer();
     page.trigger.innerText = label;
     assert.equal(page.findEffort(), page.trigger);
-    assert.equal(page.isExtraHigh(), /^(?:Extra High|Extra Alto)$/.test(label));
+    assert.equal(page.isInstant(), /^(?:Instant)$/.test(label));
   });
 }
 
-for (const label of ['Add files and more', 'Search', 'Select model', 'Extra High Pro', 'Medium High Extra High', 'Choose Extra High mode']) {
+for (const label of ['Add files and more', 'Search', 'Select model', 'Instant Pro', 'Medium High Instant', 'Choose Instant mode']) {
   test('legacy discovery rejects an unrelated or ambiguous label: ' + label, () => {
     const page = legacyComposer();
     page.trigger.innerText = label;
@@ -100,10 +100,10 @@ test('legacy fallback ignores controls owned by another form', () => {
   assert.equal(page.findEffort() || null, null);
 });
 
-test('disabled legacy pill cannot confirm Extra High', () => {
+test('disabled legacy pill cannot confirm Instant', () => {
   const page = legacyComposer();
   page.trigger.setAttribute('aria-disabled', 'true');
-  assert.equal(page.isExtraHigh(), false);
+  assert.equal(page.isInstant(), false);
 });
 
 test('newer explicit selector wins without querying the legacy fallback', async () => {
@@ -130,7 +130,7 @@ test('original named model selector still wins before the legacy fallback', () =
   assert.equal(page.findEffort(), named);
 });
 
-test('legacy discovery, effort validation and post-send behavior stay identical to v1.3.11', () => {
+test('legacy discovery, draft and post-send behavior stay identical to v1.3.11', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const { execFileSync } = require('node:child_process');
@@ -143,8 +143,8 @@ test('legacy discovery, effort validation and post-send behavior stay identical 
     const end = text.indexOf('\n  }\n', match.index);
     return text.slice(match.index, end + 5);
   };
-  for (const name of ['legacyEffortTrigger', 'isExtraHigh', 'adjustPower',
+  for (const name of ['legacyEffortTrigger', 
     'fillPrompt', 'waitForReadyToSend', 'consumeQuery', 'observeSendOutcome']) {
-    assert.equal(extract(current, name), extract(previous, name), name);
+    assert.equal(extract(current, name), extract(previous, name).replaceAll('Extra High', 'Instant').replaceAll('ExtraHigh', 'Instant'), name);
   }
 });

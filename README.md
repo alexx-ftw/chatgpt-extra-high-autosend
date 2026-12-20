@@ -1,8 +1,10 @@
-# ChatGPT Extra High Auto-send
+# ChatGPT Instant Auto-send
 
-Userscript para abrir ChatGPT con texto en la URL, seleccionar **Extra High** y solicitar el envío una sola vez.
+Userscript para abrir ChatGPT con texto en la URL, seleccionar **Instant** y solicitar el envío una sola vez.
 
-**Versión: 1.3.14.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Extra High, el envío único y las actualizaciones automáticas.
+**Versión: 1.4.0.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
+
+El nombre de instalación conserva «Extra High» para mantener las actualizaciones automáticas. Desde la versión 1.4.0 el objetivo es **Instant**. Si el nivel no está disponible, el script se detiene sin enviar.
 
 ## Instalación
 
@@ -48,17 +50,17 @@ Si ambos parámetros contienen texto válido, `q` tiene prioridad. Una consulta 
 
 La versión 1.3.11 admite tanto la interfaz nueva como la clásica. Mantiene los selectores explícitos de la interfaz nueva y los respaldos existentes con la misma prioridad. Solo si no encuentra ninguno, busca en el mismo `form[data-type="unified-composer"]` un único botón de menú situado en `data-composer-transition-slot="trailing"` cuya etiqueta visible sea exactamente un nivel de razonamiento.
 
-Este respaldo reconoce el botón clásico aunque no tenga `aria-label` ni `data-selected-reasoning-effort`. No interpreta una lista de opciones como una selección, no elige entre varios candidatos y no busca en otros formularios ni en el menú de adjuntos. Detectar Medium, High, Max o Pro no confirma Extra High: la validación final sigue siendo la misma.
+Este respaldo reconoce el botón clásico aunque no tenga `aria-label` ni `data-selected-reasoning-effort`. No interpreta una lista de opciones como una selección, no elige entre varios candidatos y no busca en otros formularios ni en el menú de adjuntos. Detectar Medium, High, Max o Pro no confirma Instant: la validación final sigue siendo la misma.
 
 No fuerza una interfaz u otra, no modifica el script Always Classic y no cambia la inserción de texto, la selección del nivel, la ventana final de envío, la cancelación manual ni la observación de respuestas largas. Las pruebas incluyen ambas variantes; la validación de navegador utiliza controles y menús de prueba aislados, no una sesión autenticada real.
 
 ## Funcionamiento
 
-Espera al editor, comprueba o introduce el texto, selecciona Extra High, verifica el estado y pulsa Enviar una sola vez. Reconoce `data-composer-markdown` y conserva compatibilidad con `prompt-textarea`.
+Espera al editor, comprueba o introduce el texto, selecciona Instant, verifica el estado y pulsa Enviar una sola vez. Reconoce `data-composer-markdown` y conserva compatibilidad con `prompt-textarea`.
 
 La comprobación de la URL permite retirar o vaciar `q`/`prompt`, o pasar el mismo texto de un alias al otro. Sigue cancelando ante una consulta distinta, un cambio de conversación o una edición manual. La comparación solo normaliza saltos CRLF y espacios exteriores; no decodifica el texto dos veces.
 
-Admite una opción de menú o el deslizador Power. Intenta eventos de teclado y dispone de un respaldo mediante el controlador React del deslizador. No asume que la posición máxima sea Extra High: rechaza una etiqueta Pro como confirmación del objetivo.
+Admite una opción de menú o el deslizador Power. Intenta eventos de teclado y dispone de un respaldo mediante el controlador React del deslizador. No asume que la primera posición sea siempre Instant: rechaza una etiqueta Pro como confirmación del objetivo.
 
 ## Rendimiento
 
@@ -68,7 +70,7 @@ Preparación acelerada mediante eventos y una comprobación final conjunta de 80
 
 - Abrir una URL `/?q=...` o `/?prompt=...` con el script activo puede enviar ese texto desde tu cuenta. No abras consultas de fuentes no fiables.
 - Escape o editar manualmente el compositor cancela el autoenvío. No debe reemplazar un borrador distinto ni enviar cuando detecta conversación o actividad en curso.
-- Si no confirma el texto y Extra High, se detiene. Retira los parámetros justo antes del único clic; no reintenta el envío sin confirmación.
+- Si no confirma el texto y Instant, se detiene. Retira los parámetros justo antes del único clic; no reintenta el envío sin confirmación.
 - No realiza peticiones de red propias ni necesita una API key. Envía mediante la interfaz de ChatGPT.
 - El diagnóstico de controles, estados y pasos es local. No recopila deliberadamente el prompt, cookies ni tokens. Revísalo antes de compartirlo.
 
@@ -88,7 +90,7 @@ El diagnóstico añade las señales observadas (generación, mensaje visible, ed
 
 ## Arranque y detección del editor
 
-La versión 1.3.12 conserva la prioridad de `data-composer-markdown` y `#prompt-textarea`. Solo cuando no encuentra un editor principal visible busca un único editor alternativo dentro de un formulario de compositor identificado. Reconoce el textarea con `name="prompt-textarea"`, el textarea con `data-mobile-composer-prompt` y determinados editores ProseMirror o textbox del compositor. No busca cualquier textarea de la página ni utiliza campos ocultos, de solo lectura, diálogos, buscadores o un conjunto ambiguo. La compatibilidad de un editor alternativo no implica que todos los selectores de modelo de esa interfaz estén soportados: sigue siendo obligatorio confirmar Extra High.
+La versión 1.3.12 conserva la prioridad de `data-composer-markdown` y `#prompt-textarea`. Solo cuando no encuentra un editor principal visible busca un único editor alternativo dentro de un formulario de compositor identificado. Reconoce el textarea con `name="prompt-textarea"`, el textarea con `data-mobile-composer-prompt` y determinados editores ProseMirror o textbox del compositor. No busca cualquier textarea de la página ni utiliza campos ocultos, de solo lectura, diálogos, buscadores o un conjunto ambiguo. La compatibilidad de un editor alternativo no implica que todos los selectores de modelo de esa interfaz estén soportados: sigue siendo obligatorio confirmar Instant.
 
 Un editor principal que aparece después conserva su prioridad. La espera de arranque sigue limitada a 90 segundos; no se añaden recargas ni reintentos automáticos después del límite, ni se extiende el tiempo hasta el clic en una interfaz ya preparada.
 
@@ -102,7 +104,7 @@ El registro que motivó esta revisión no demuestra por qué faltaban los contro
 
 Desde la versión 1.3.13, la confirmación posterior al cierre del menú no vence por separado a los 8 segundos. Utiliza el tiempo que quede del límite global de 90 segundos iniciado al cargar el script. No se añade una espera fija ni se reinicia ese límite.
 
-El botón se vuelve a localizar en cada comprobación: debe estar habilitado, confirmar Extra High y tener el menú cerrado. Si se sustituye durante el renderizado, la estabilidad se comprueba de nuevo sobre el nodo actual. La lectura previa de Extra High en el deslizador no sustituye a esta validación ni a la comprobación conjunta inmediatamente anterior al único clic en Enviar.
+El botón se vuelve a localizar en cada comprobación: debe estar habilitado, confirmar Instant y tener el menú cerrado. Si se sustituye durante el renderizado, la estabilidad se comprueba de nuevo sobre el nodo actual. La lectura previa de Instant en el deslizador no sustituye a esta validación ni a la comprobación conjunta inmediatamente anterior al único clic en Enviar.
 
 La desaparición o un estado intermedio del selector no provoca reaperturas ni clics adicionales. Escape, una consulta distinta, navegación o un borrador diferente cancelan la espera. Una ejecución que ya se haya detenido no se reactiva porque el selector reaparezca después. El diagnóstico conserva **Confirmación del selector** con el último estado categórico observado.
 
@@ -110,7 +112,7 @@ La desaparición o un estado intermedio del selector no provoca reaperturas ni c
 
 Los selectores de las interfaces clásica y nueva mantienen su prioridad. Solo cuando no reconocen ningún editor, el script busca un respaldo estructural. Admite, por ejemplo, un campo `name="prompt-textarea"` o `aria-label="Chat with ChatGPT"` en un formulario sin las marcas habituales, y campos dentro de contenedores conocidos del compositor que no sean un elemento `form`.
 
-Este respaldo exige identidad de chat, un contenedor local, un único campo visible y un único botón Enviar identificado dentro de ese contenedor. No utiliza un editable por ser el único de la página. Descarta diálogos, buscadores, contenido de mensajes, campos de solo lectura, controles ocultos y casos ambiguos. La comprobación de Extra High y el único clic siguen siendo obligatorios; no hay recargas ni reintentos añadidos.
+Este respaldo exige identidad de chat, un contenedor local, un único campo visible y un único botón Enviar identificado dentro de ese contenedor. No utiliza un editable por ser el único de la página. Descarta diálogos, buscadores, contenido de mensajes, campos de solo lectura, controles ocultos y casos ambiguos. La comprobación de Instant y el único clic siguen siendo obligatorios; no hay recargas ni reintentos añadidos.
 
 El diagnóstico de arranque añade `estructura editable`: tipo de elemento, rol categórico, modo de edición, tipo de contenedor y motivo de rechazo. No incluye el texto del campo, sus atributos libres, IDs, clases, HTML ni la dirección completa. El estado al detenerse conserva ese resumen, separado de la lectura actual. El resumen está limitado a tres elementos y el recuento adicional.
 
@@ -120,11 +122,11 @@ La coincidencia `editables visibles=1` con `compositores=0` no permite identific
 
 La versión 1.3.8 registra el estado de preparación (texto, nivel, menú y botón Enviar) cuando cambia, y conserva una captura categórica al detenerse. Así se distingue ese momento del estado de la página cuando se copia el informe después. No guarda la consulta ni la dirección completa.
 
-Antes del primer envío, puede recuperar Extra High como máximo dos veces si el nivel se restablece, o volver a cargar una vez el texto si el editor se vacía. Una edición distinta, navegación, cancelación manual o actividad de conversación impide esta recuperación. No hay reintentos después del clic de envío.
+Antes del primer envío, puede recuperar Instant como máximo dos veces si el nivel se restablece, o volver a cargar una vez el texto si el editor se vacía. Una edición distinta, navegación, cancelación manual o actividad de conversación impide esta recuperación. No hay reintentos después del clic de envío.
 
-El selector descarta las etiquetas ocultas de medición y no equipara el nivel Max a Extra High. Enviar se localiza en el mismo compositor mediante marcas semánticas o una etiqueta de envío, también cuando el botón es `type="button"`. Un control ambiguo no se pulsa.
+El selector descarta las etiquetas ocultas de medición y no equipara el nivel Max a Instant. Enviar se localiza en el mismo compositor mediante marcas semánticas o una etiqueta de envío, también cuando el botón es `type="button"`. Un control ambiguo no se pulsa.
 
-El panel no se crea durante la carga del texto, la selección de Extra High, la espera de confirmación ni el envío correcto. Solo aparece ante errores, fallos o advertencias, como otra copia activa o un envío sin confirmar, con el botón para copiar el diagnóstico. El progreso se conserva en el registro local y sigue disponible desde la consola sin mostrar ninguna interfaz.
+El panel no se crea durante la carga del texto, la selección de Instant, la espera de confirmación ni el envío correcto. Solo aparece ante errores, fallos o advertencias, como otra copia activa o un envío sin confirmar, con el botón para copiar el diagnóstico. El progreso se conserva en el registro local y sigue disponible desde la consola sin mostrar ninguna interfaz.
 
 El diagnóstico añade `URL actual` con estados como `vacío`, `ausente`, `mismo texto` o `texto distinto`, sin copiar la consulta ni la dirección completa.
 

@@ -34,8 +34,8 @@ function transition(options = {}) {
       if (restoredAt === null && elapsed >= (options.delay ?? 9000)) {
         restoredAt = env.now;
         current = options.replace ? { ...env.trigger } : env.trigger;
-        current.innerText = options.label || 'Extra High';
-        current.setAttribute('data-selected-reasoning-effort', options.value ?? 'max');
+        current.innerText = options.label || 'Instant';
+        current.setAttribute('data-selected-reasoning-effort', options.value ?? 'none');
         current.setAttribute('aria-disabled', 'false');
         env.document.querySelectorAll = selector => selector.includes('data-composer-navigation-target="reasoning"')
           ? [current] : savedQuery(selector);
@@ -67,7 +67,7 @@ for (const delay of [12000, 45000]) {
 
 test('timeout with permanently missing selector never sends or resumes later', async () => {
   const t = transition({ kind: 'missing', delay: Infinity });
-  await assert.rejects(t.page.run(), /El botón no confirma Extra High/);
+  await assert.rejects(t.page.run(), /El botón no confirma Instant/);
   assert.equal(t.page.sends, 0);
   assert.ok(t.page.elapsedMs <= 90100);
   assert.match(t.page.diagnostic(), /Confirmación del selector:.*selector=ausente/);
@@ -75,25 +75,25 @@ test('timeout with permanently missing selector never sends or resumes later', a
   const query = t.page.document.querySelectorAll;
   t.page.document.querySelectorAll = selector => selector.includes('data-composer-navigation-target="reasoning"')
     ? [t.page.trigger] : query(selector);
-  t.page.trigger.innerText = 'Extra High';
-  t.page.trigger.setAttribute('data-selected-reasoning-effort', 'max');
+  t.page.trigger.innerText = 'Instant';
+  t.page.trigger.setAttribute('data-selected-reasoning-effort', 'none');
   await Promise.resolve();
   await Promise.resolve();
-  assert.equal(t.page.isExtraHigh(), true);
+  assert.equal(t.page.isInstant(), true);
   assert.equal(t.page.sends, 0);
   assert.match(t.page.diagnostic(), /Confirmación del selector:.*selector=ausente/);
 });
 
-for (const label of ['Medium', 'High', 'Pro', 'Max', 'Ultra', 'Persistent']) {
-  test(`a delayed ${label} is never accepted as Extra High`, async () => {
+for (const label of ['Extra High', 'Medium', 'High', 'Pro', 'Max', 'Ultra', 'Persistent']) {
+  test(`a delayed ${label} is never accepted as Instant`, async () => {
     const t = transition({ kind: 'missing', delay: 9000, label, value: label === 'Max' ? 'max' : 'medium' });
-    await assert.rejects(t.page.run(), /El botón no confirma Extra High/);
+    await assert.rejects(t.page.run(), /El botón no confirma Instant/);
     assert.equal(t.page.sends, 0);
   });
 }
-test('contradictory Extra High label and medium value cannot send', async () => {
+test('contradictory Instant label and medium value cannot send', async () => {
   const t = transition({ kind: 'blank', delay: 9000, value: 'medium' });
-  await assert.rejects(t.page.run(), /El botón no confirma Extra High/);
+  await assert.rejects(t.page.run(), /El botón no confirma Instant/);
   assert.equal(t.page.sends, 0);
 });
 
@@ -126,9 +126,9 @@ test('existing selector workflow changes only its final confirmation call', () =
   const root = path.join(__dirname, '..');
   const current = fs.readFileSync(path.join(root, 'chatgpt-extra-high.user.js'), 'utf8');
   const previous = execFileSync('git', ['show', 'v1.3.12:chatgpt-extra-high.user.js'], { cwd: root, encoding: 'utf8' });
-  const extract = text => text.slice(text.indexOf('  async function selectExtraHigh() {'), text.indexOf('  async function fillPrompt('));
-  const expected = extract(previous).replace(
-    "await waitFor(isExtraHigh, 'El botón no confirma Extra High después de cerrar Power.', MENU_TIMEOUT_MS, READY_STABLE_MS);",
+  const extract = text => text.slice(text.indexOf('  async function selectInstant() {'), text.indexOf('  async function fillPrompt('));
+  const expected = extract(previous.replaceAll('Extra High', 'Instant').replaceAll('ExtraHigh', 'Instant')).replace(
+    "await waitFor(isInstant, 'El botón no confirma Instant después de cerrar Power.', MENU_TIMEOUT_MS, READY_STABLE_MS);",
     'await waitForEffortConfirmation();');
   assert.equal(extract(current), expected);
 });

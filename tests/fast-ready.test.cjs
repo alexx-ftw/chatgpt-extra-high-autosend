@@ -11,7 +11,7 @@ for (const [label, options, budget] of [
     const page = readyComposer(null, options);
     await page.run();
     assert.equal(page.sends, 1);
-    assert.equal(page.trigger.innerText, 'Extra High');
+    assert.equal(page.trigger.innerText, 'Instant');
     assert.equal(page.input.innerText, 'Test prompt');
     assert.equal(page.createdPanels, 0);
     assert.ok(page.sentAt <= budget, `${page.sentAt} ms exceeds ${budget} ms`);
@@ -66,6 +66,6 @@ test('an effort change during the final window prevents sending', async () => {
     env.trigger.innerText = 'Pro';
     env.trigger.setAttribute('data-selected-reasoning-effort', 'medium');
   } });
-  await assert.rejects(page.run(), /El texto, Extra High o el botón Enviar/);
+  await assert.rejects(page.run(), /El texto, Instant o el botón Enviar/);
   assert.equal(page.sends, 0);
 });

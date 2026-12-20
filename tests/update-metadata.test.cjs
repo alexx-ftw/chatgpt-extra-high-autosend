@@ -65,6 +65,6 @@ test('draft matching, URL guard and notification protections are unchanged from 
   };
   for (const name of ['matchesPrompt', 'queryStatus', 'guard',
       'consumeQuery', 'sliderReactProps', 'notify']) {
-    assert.equal(extract(source, name), extract(previous, name), name + ' must preserve its protections');
+    assert.equal(extract(source, name), extract(previous, name).replace('Extra High · v', 'Instant · v'), name + ' must preserve its protections');
   }
 });

@@ -74,28 +74,37 @@ function readyComposer(nextUrl, options = {}) {
     return true;
   };
   input.tagName = 'DIV';
-  const trigger = node({ 'data-selected-reasoning-effort': 'max', 'aria-expanded': 'false' });
-  trigger.innerText = 'Extra High';
+  const trigger = node({ 'data-selected-reasoning-effort': 'none', 'aria-expanded': 'false' });
+  trigger.innerText = 'Instant';
   const send = node({ type: 'submit', 'aria-label': 'Send' });
   send.click = () => { sends++; sentAt = now; };
   send.matches = selector => selector === ':disabled' && now < (options.sendEnabledAt || 0);
   const form = { querySelectorAll: () => [send] };
   input.closest = selector => selector === 'form' ? form : null;
-  let level = options.pro ? 4 : 3, menuOpen = false;
-  const levels = ['Light', 'Standard', 'High', 'Extra High', 'Pro'];
+  const levels = options.split ? ['Instant', 'Light', 'Medium', 'High', 'Extra High', 'Pro'] : ['Instant', 'Standard', 'High', 'Extra High', 'Pro'];
+  const max = levels.length - 1;
+  let level = options.pro ? max : 0, menuOpen = false;
   function reflectLevel() {
     trigger.innerText = levels[level];
-    trigger.setAttribute('data-selected-reasoning-effort', level === 3 ? 'max' : 'medium');
+    trigger.setAttribute('data-selected-reasoning-effort', level === 0 ? 'none' : 'medium');
     trigger.setAttribute('aria-expanded', String(menuOpen));
   }
-  const thumb = node({ 'role': 'slider', 'aria-valuemin': '0', 'aria-valuemax': '4' });
+  const thumb = node({ 'role': 'slider', 'aria-valuemin': '0', 'aria-valuemax': String(max) });
   thumb.getAttribute = key => key === 'aria-valuenow' ? String(level) :
-    ({ 'role': 'slider', 'aria-valuemin': '0', 'aria-valuemax': '4' }[key] ?? null);
+    ({ 'role': 'slider', 'aria-valuemin': '0', 'aria-valuemax': String(max) }[key] ?? null);
   const row = node({ 'data-reasoning-slider': 'true', 'aria-describedby': 'power-status' });
   row.matches = selector => selector.includes('[data-reasoning-slider]');
   row.querySelector = selector => selector === '[role="slider"]' ? thumb : null;
+  if (options.split) {
+    const track = node({});
+    track.querySelector = row.querySelector;
+    row.querySelector = () => null;
+    row.closest = selector => selector === '[data-model-picker-view]' ? {
+      querySelectorAll: key => key === '[data-model-picker-power-slider]' ? [track] : []
+    } : null;
+  }
   const announcement = node({ role: 'status' });
-  Object.defineProperty(announcement, 'textContent', { get: () => levels[level] + ', ' + (level + 1) + ' of 5.' });
+  Object.defineProperty(announcement, 'textContent', { get: () => levels[level] + ', ' + (level + 1) + ' of ' + levels.length + '.' });
   const menu = node({ 'role': 'menu', 'data-state': 'open' });
   menu.querySelectorAll = selector => selector.includes('data-reasoning-slider') ? [row] : [];
   menu.contains = element => [menu, row, thumb].includes(element);
@@ -104,7 +113,7 @@ function readyComposer(nextUrl, options = {}) {
     if (event.key === 'ArrowDown' && from === trigger) menuOpen = true;
     else if (event.key === 'Escape') menuOpen = false;
     else if (menuOpen && from === thumb && /^Arrow(Left|Right)$/.test(event.key)) {
-      level = Math.max(0, Math.min(4, level + (event.key === 'ArrowLeft' ? -1 : 1)));
+      level = Math.max(0, Math.min(max, level + (event.key === 'ArrowLeft' ? -1 : 1)));
     }
     reflectLevel();
     options.onControlEvent?.({ event, now, input, trigger, send, form, document,
@@ -200,11 +209,11 @@ function readyComposer(nextUrl, options = {}) {
   vm.runInContext(source.slice(0, seam) +
     '\n  globalThis.sendNotice = notify;\n  globalThis.run = main;\n' +
     '  globalThis.getPhase = () => phase;\n  globalThis.report = diagnostic;\n' +
-    '  globalThis.checkEffort = isExtraHigh;\n  globalThis.findEffort = effort;\n  globalThis.findEditor = editor;\n  globalThis.interact = onInteraction;\n})();', context);
+    '  globalThis.checkEffort = isInstant;\n  globalThis.findEffort = effort;\n  globalThis.findEditor = editor;\n  globalThis.interact = onInteraction;\n})();', context);
   return {
     run: context.run, statuses, location, input, send, trigger, pendingPanels,
     diagnostic: context.report, notify: context.sendNotice, clipboard, errorBanner, reply,
-    isExtraHigh: context.checkEffort, findEffort: context.findEffort, findEditor: context.findEditor, interact: context.interact, document, form,
+    isInstant: context.checkEffort, findEffort: context.findEffort, findEditor: context.findEditor, interact: context.interact, document, form,
     async copyDiagnostic() { await statusPanel.querySelector('button').listeners.click(); },
     get listenerCount() {
       return [...documentListeners.values(), ...windowListeners.values()].reduce((n, set) => n + set.size, 0);

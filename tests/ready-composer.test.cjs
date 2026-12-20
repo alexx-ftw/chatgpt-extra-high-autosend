@@ -90,7 +90,7 @@ test('ordinary progress messages are logged without creating UI', () => {
 
 for (const [kind, message] of [
   ['error', 'E21: Selector unavailable.'],
-  ['failure', 'Could not confirm Extra High.'],
+  ['failure', 'Could not confirm Instant.'],
   ['warning', 'E00: Another script instance is already running.']
 ]) {
   test(kind + ' keeps a visible panel with a working diagnostic button', async () => {
@@ -102,7 +102,7 @@ for (const [kind, message] of [
     assert.equal(page.statuses.at(-1), message);
     await page.copyDiagnostic();
     assert.equal(page.clipboard.length, 1);
-    assert.match(page.clipboard[0], /ChatGPT Extra High/);
+    assert.match(page.clipboard[0], /ChatGPT Instant/);
     assert.ok(page.clipboard[0].includes(message));
     assert.equal(page.clipboard[0].includes('Test prompt'), false);
   });

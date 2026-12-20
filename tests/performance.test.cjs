@@ -3,15 +3,15 @@ const assert = require('node:assert/strict');
 const { readyComposer } = require('./helpers/composer.cjs');
 
 for (const [name, options, maximumMs] of [
-  ['ready text and Extra High', {}, 350],
-  ['empty editor and Extra High', { empty: true }, 700],
-  ['ready text and a Pro-to-Extra-High slider change', { pro: true }, 2000]
+  ['ready text and Instant', {}, 350],
+  ['empty editor and Instant', { empty: true }, 700],
+  ['ready text and a Pro-to-Instant slider change', { pro: true }, 2000]
 ]) {
   test('fast path: ' + name, async () => {
     const page = readyComposer(null, options);
     await page.run();
     assert.equal(page.sends, 1);
-    assert.equal(page.trigger.innerText, 'Extra High');
+    assert.equal(page.trigger.innerText, 'Instant');
     assert.equal(page.createdPanels, 0);
     assert.equal(page.input.innerText, 'Test prompt');
     assert.equal(page.pastes, options.empty ? 1 : 0);
@@ -55,7 +55,7 @@ test('native prefilling avoids a redundant scripted paste', async () => {
 
 test('text changed during the final stability window cannot be sent', async () => {
   const page = readyComposer(null, { editAt: 40 });
-  await assert.rejects(page.run(), /El texto, Extra High o el botón Enviar/);
+  await assert.rejects(page.run(), /El texto, Instant o el botón Enviar/);
   assert.equal(page.sends, 0);
   assert.equal(page.input.innerText, 'Different draft');
 });

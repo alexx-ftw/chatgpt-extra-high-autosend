@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 - 2026-12-20
+
+- Selecciona Instant y confirma el nivel antes del envío único.
+- Reconoce la pista separada de la fila de teclado en el menú combinado. Conserva la identidad de instalación.
+
 ## 1.3.14 - 2026-11-13
 
 - Añade un respaldo estructural para un campo del chat en un formulario sin marcas o en un contenedor conocido sin `form`.
