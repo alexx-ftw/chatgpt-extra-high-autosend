@@ -146,3 +146,39 @@ test('an absent menu reference does not cause empty-ID lookups while waiting', a
   assert.equal(t.page.sends, 1);
   assert.equal(emptyLookups, 0);
 });
+
+for (const split of [false, true]) {
+  test('Instant on both Power and button with an unfamiliar attribute, split=' + split, async () => {
+    const page = readyComposer(null, { split, onControlEvent({ trigger }) {
+      trigger.setAttribute('data-selected-reasoning-effort', 'unmapped');
+    } });
+    page.trigger.setAttribute('data-selected-reasoning-effort', 'unmapped');
+    assert.equal(page.isInstant(), false);
+    await page.run();
+    assert.equal(page.sends, 1);
+    assert.ok(page.sentAt < 1000);
+    assert.match(page.diagnostic(), /atributo=otro.*Power=Instant.*Instant=true/);
+    page.trigger.innerText = 'Medium';
+    assert.equal(page.isInstant(), false);
+    page.trigger.innerText = 'Instant';
+    assert.equal(page.isInstant(), false);
+  });
+}
+
+test('normalized none with Instant takes the fast path', async () => {
+  const page = readyComposer(null);
+  page.trigger.setAttribute('data-selected-reasoning-effort', ' NONE ');
+  await page.run();
+  assert.equal(page.sentAt, 80);
+  assert.equal(page.sends, 1);
+});
+
+test('Power confirms Instant when closing replaces none with a custom code', async () => {
+  const page = readyComposer(null, { pro: true, onControlEvent({ event, trigger }) {
+    if (event.key === 'Escape') trigger.setAttribute('data-selected-reasoning-effort', 'custom');
+  } });
+  await page.run();
+  assert.equal(page.sends, 1);
+  page.trigger.setAttribute('data-selected-reasoning-effort', 'medium');
+  assert.equal(page.isInstant(), false);
+});

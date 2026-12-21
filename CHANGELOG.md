@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 - 2026-12-21
+
+- Confirma Instant con el anuncio de Power y la etiqueta visible cuando el atributo interno no coincide. La confirmación adicional caduca a los tres segundos y se descarta al cambiar el botón o el nivel.
+
 ## 1.4.0 - 2026-12-20
 
 - Selecciona Instant y confirma el nivel antes del envío único.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChatGPT - ?q= + Extra High + autoenviar
 // @namespace    chatgpt.extra-high-autosend
-// @version      1.4.0
+// @version      1.4.1
 // @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Instant y envía una vez.
 // @homepageURL  https://github.com/alexx-ftw/chatgpt-extra-high-autosend
 // @supportURL   https://github.com/alexx-ftw/chatgpt-extra-high-autosend/issues
@@ -27,7 +27,7 @@
   if (window.top !== window.self || url.pathname !== '/' ||
       !prompt?.trim() || prompt.trim() === '%s') return;
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
   const RUN_KEY = '__chatgptQExtraHighV1__';
   const previousRun = window[RUN_KEY];
   if (!previousRun) window[RUN_KEY] = VERSION;
@@ -239,13 +239,25 @@
     return candidates.length === 1 ? candidates[0] : null;
   }
 
+  const effortValue = node => normalize(node?.getAttribute('data-selected-reasoning-effort')).toLowerCase();
+  // Respaldo limitado al botón y al valor observados durante esta selección.
+  let powerProof = null;
   function isInstant() {
     const trigger = effort();
-    if (!trigger || trigger.matches(':disabled') || trigger.getAttribute('aria-disabled') === 'true') return false;
-    const value = trigger.getAttribute('data-selected-reasoning-effort');
+    const value = effortValue(trigger);
     const label = effortLabel(trigger);
+    const explicit = targetLabel(label);
+    if (powerProof && (trigger !== powerProof.trigger ||
+        !explicit || Date.now() > powerProof.until)) powerProof = null;
+    if (powerProof && trigger.getAttribute('aria-expanded') !== 'true') {
+      // Al cerrar, algunas variantes sustituyen el atributo por un código propio.
+      if (powerProof.closed && value !== powerProof.value) powerProof = null;
+      else if (value !== powerProof.value && levelNames(value).length) powerProof = null;
+      else { powerProof.closed = true; powerProof.value = value; }
+    }
+    if (!trigger || trigger.matches(':disabled') || trigger.getAttribute('aria-disabled') === 'true') return false;
     // «none» por sí solo también puede significar otro modo.
-    if (levelNames(label).length) return targetLabel(label) && (!value || [TARGET_EFFORT, 'none'].includes(value));
+    if (levelNames(label).length) return explicit && (!value || [TARGET_EFFORT, 'none'].includes(value) || !!powerProof);
     return value === TARGET_EFFORT;
   }
 
@@ -765,6 +777,7 @@
   }
 
   async function adjustPower() {
+    powerProof = null;
     let state = readPower();
     if (!state) throw new Error('No aparece el control Power.');
     const direction = -1;
@@ -774,7 +787,16 @@
       state = readPower();
       if (!state) throw new Error('El control Power ha desaparecido.');
       if (state.disabled) throw new Error('El control Power está deshabilitado.');
-      if (powerIsTarget(state)) { record('Instant leído en Power: ' + state.key); return; }
+      if (powerIsTarget(state)) {
+        const trigger = effort();
+        const value = effortValue(trigger);
+        // Power debe anunciar Instant explícitamente. Una posición numérica no basta.
+        if (trigger && targetLabel(state.label)) {
+          powerProof = { trigger, value, until: Date.now() + 3000 };
+        }
+        record('Instant leído en Power: ' + state.key);
+        return;
+      }
       if (state.value !== null && state.min !== null && state.value <= state.min) break;
       const visit = state.key + '|' + direction;
       if (visited.has(visit)) break;
@@ -843,7 +865,7 @@
         throw new Error('Hay un borrador distinto. Lo he conservado.');
       }
       const label = effortLabel(trigger);
-      const value = trigger?.getAttribute('data-selected-reasoning-effort');
+      const value = effortValue(trigger);
       const open = trigger?.getAttribute('aria-expanded') === 'true' || menuScopes().length > 0;
       const target = isInstant();
       const usable = Boolean(trigger && enabled(trigger));
@@ -854,7 +876,7 @@
         ['instant', 'none'].includes(value) ? value : 'otro';
       const summary = 'selector=' + (trigger ? 'presente' : 'ausente') +
         '; control=' + (usable ? 'habilitado' : 'no interactuable') +
-        '; etiqueta=' + labelState + '; atributo=' + valueState +
+        '; etiqueta=' + labelState + '; atributo=' + valueState + (powerProof && valueState === 'otro' ? '; Power=Instant' : '') +
         '; menú=' + (open ? 'abierto' : 'cerrado') + '; Instant=' + target;
       if (summary !== lastEffortConfirmation) {
         lastEffortConfirmation = summary;
