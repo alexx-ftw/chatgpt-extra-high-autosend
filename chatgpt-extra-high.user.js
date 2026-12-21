@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChatGPT - ?q= + Extra High + autoenviar
 // @namespace    chatgpt.extra-high-autosend
-// @version      1.4.1
+// @version      1.4.2
 // @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Instant y envía una vez.
 // @homepageURL  https://github.com/alexx-ftw/chatgpt-extra-high-autosend
 // @supportURL   https://github.com/alexx-ftw/chatgpt-extra-high-autosend/issues
@@ -27,7 +27,7 @@
   if (window.top !== window.self || url.pathname !== '/' ||
       !prompt?.trim() || prompt.trim() === '%s') return;
 
-  const VERSION = '1.4.1';
+  const VERSION = '1.4.2';
   const RUN_KEY = '__chatgptQExtraHighV1__';
   const previousRun = window[RUN_KEY];
   if (!previousRun) window[RUN_KEY] = VERSION;
@@ -76,6 +76,7 @@
     'form[data-chatgpt-composer] button[aria-label="Stop"], ' +
     'form[data-chatgpt-composer] button[aria-label="Detener"]';
   const INTERACTIONS = ['keydown', 'pointerdown', 'beforeinput', 'paste', 'drop'];
+  let startupTouched = false;
   let cancelled = '';
   let writing = false;
   let finished = false;
@@ -305,6 +306,7 @@
     return tag + '[editor del compositor]';
   }
 
+  const ACCESS = '[data-testid="login-button"], [data-login-button], a[href^="/auth/login"], a[href^="https://chatgpt.com/auth/login"]';
   function startupState() {
     // Solo categorías y cantidades. No registrar HTML, títulos, URLs de marcos,
     // valores del editor, etiquetas libres ni contenidos de otros formularios.
@@ -313,6 +315,7 @@
     const countVisible = selector => [...document.querySelectorAll(selector)]
       .filter(node => visible(node) && !node.closest('#' + STATUS_ID)).length;
     const summary = 'documento=' + document.readyState +
+      '; recarga=' + (window.performance?.getEntriesByType?.('navigation')?.[0]?.type === 'reload' ? 'sí' : 'no') +
       '; pestaña=' + (document.visibilityState || 'desconocida') +
       '; conexión=' + (typeof globalThis.navigator?.onLine === 'boolean' ? (navigator.onLine ? 'online' : 'offline') : 'desconocida') +
       '; compositores=' + document.querySelectorAll(COMPOSER).length +
@@ -322,20 +325,50 @@
       '; editables visibles=' + countVisible('textarea, [contenteditable="true"], [contenteditable="plaintext-only"]') +
       '; estructura editable=' + (known.some(painted) ? 'principal reconocido' : editableStructure()) +
       '; marcos=' + document.querySelectorAll('iframe').length +
-      '; controles de acceso visibles=' + countVisible('[data-testid="login-button"], [data-login-button], a[href^="/auth/login"], a[href^="https://chatgpt.com/auth/login"]');
+      '; controles de acceso visibles=' + countVisible(ACCESS);
     return summary;
   }
 
+  // Un textarea provisional también aparece durante una carga normal.
+  // Solo recuperar una navegación inicial estancada, nunca una recarga.
+  function stalledShell() {
+    if (startupTouched || document.readyState !== 'complete' || document.visibilityState !== 'visible' ||
+        navigator.onLine !== true || location.href !== url.href ||
+        window.performance?.getEntriesByType?.('navigation')?.[0]?.type !== 'navigate') return null;
+    const fields = [...document.querySelectorAll(EDITABLE_FIELDS)].filter(visible);
+    const field = fields[0];
+    if (fields.length !== 1 || field.tagName !== 'TEXTAREA' || field.value !== '' ||
+        !composerScope(field)?.matches?.(COMPOSER_CONTAINERS) ||
+        structuralEditorState(field) !== 'sin envío asociado') return null;
+    if (document.querySelector(COMPOSER + ', ' + EDITOR + ', ' + EFFORT + ', ' + SEND) ||
+        effort() || first(ACCESS + ', iframe, dialog, [role="dialog"], [role="menu"]') ||
+        [...document.querySelectorAll('input[type="file"]')].some(node => node.files?.length)) return null;
+    return field;
+  }
+
   async function waitForComposer() {
+    let shell = null, since = 0;
+    const reload = Symbol('startup reload');
     const ready = await waitForValue(() => {
       const input = editor();
       const available = (enabled(input) && input) ||
         (effort()?.getAttribute('aria-expanded') === 'true' && menuScopes()[0]);
       if (document.readyState !== 'loading' && available) return available;
+      const current = stalledShell();
+      if (current !== shell) { shell = current; since = Date.now(); }
+      if (shell && Date.now() - since >= 12000) return reload;
       const snapshot = startupState();
       if (snapshot !== lastStartup) { lastStartup = snapshot; record('Arranque: ' + snapshot); }
       return null;
     }, TIMEOUT_MS);
+    if (ready === reload) {
+      guard();
+      record('Arranque incompleto durante 12 s. Recarga única antes de escribir.');
+      location.reload();
+      finished = true;
+      cleanup();
+      return null;
+    }
     if (ready) return ready;
     lastStartup = startupState();
     throw new Error('E11: No apareció un editor utilizable antes del límite de espera. ' +
@@ -448,6 +481,7 @@
   function onInteraction(event) {
     if (finished || writing || !event.isTrusted ||
         event.target?.closest?.('#' + STATUS_ID)) return;
+    startupTouched = true;
     // No bloquear el texto. Escape cancela en cualquier sitio; las acciones
     // de edición cancelan únicamente si ocurren dentro del compositor.
     const editing = event.target?.closest?.(EDITOR + ', ' + FALLBACK_EDITOR) ||
@@ -1253,7 +1287,7 @@
     phase = '1/3 Texto';
     await waitFor(() => document.body, 'La página no terminó de cargar.');
     notify('Paso 1/3 · Cargando texto\nEscape cancela el autoenvío.');
-    await waitForComposer();
+    if (!await waitForComposer()) return;
     // Un menú previamente abierto puede ocultar el editor con aria-hidden.
     await closeEffortMenu(effort());
 

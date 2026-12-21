@@ -2,9 +2,13 @@
 
 Userscript para abrir ChatGPT con texto en la URL, seleccionar **Instant** y solicitar el envío una sola vez.
 
-**Versión: 1.4.1.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
+**Versión: 1.4.2.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
 
 El nombre de instalación conserva «Extra High» para mantener las actualizaciones automáticas. Desde la versión 1.4.0 el objetivo es **Instant**. Si el nivel no está disponible, el script se detiene sin enviar.
+
+## Recuperación de arranque (1.4.2)
+
+Si la página termina de cargar y durante 12 segundos solo queda el mismo textarea vacío del compositor sin selector ni envío, el script puede recargar una vez antes de escribir. Exige una navegación inicial, URL intacta, pestaña visible y conexión activa. Se inhibe ante interacción manual, actividad de conversación, borradores o controles de acceso visibles. En una recarga o al volver por el historial no vuelve a intentarlo. Cada carga conserva su propio límite de espera de 90 segundos.
 
 ## Instalación
 
@@ -112,7 +116,7 @@ La desaparición o un estado intermedio del selector no provoca reaperturas ni c
 
 Los selectores de las interfaces clásica y nueva mantienen su prioridad. Solo cuando no reconocen ningún editor, el script busca un respaldo estructural. Admite, por ejemplo, un campo `name="prompt-textarea"` o `aria-label="Chat with ChatGPT"` en un formulario sin las marcas habituales, y campos dentro de contenedores conocidos del compositor que no sean un elemento `form`.
 
-Este respaldo exige identidad de chat, un contenedor local, un único campo visible y un único botón Enviar identificado dentro de ese contenedor. No utiliza un editable por ser el único de la página. Descarta diálogos, buscadores, contenido de mensajes, campos de solo lectura, controles ocultos y casos ambiguos. La comprobación de Instant y el único clic siguen siendo obligatorios; no hay recargas ni reintentos añadidos.
+Este respaldo exige identidad de chat, un contenedor local, un único campo visible y un único botón Enviar identificado dentro de ese contenedor. No utiliza un editable por ser el único de la página. Descarta diálogos, buscadores, contenido de mensajes, campos de solo lectura, controles ocultos y casos ambiguos. La comprobación de Instant y el único clic siguen siendo obligatorios; la única recarga posible ocurre durante el arranque descrito arriba.
 
 El diagnóstico de arranque añade `estructura editable`: tipo de elemento, rol categórico, modo de edición, tipo de contenedor y motivo de rechazo. No incluye el texto del campo, sus atributos libres, IDs, clases, HTML ni la dirección completa. El estado al detenerse conserva ese resumen, separado de la lectura actual. El resumen está limitado a tres elementos y el recuento adicional.
 

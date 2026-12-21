@@ -90,3 +90,63 @@ test('a disabled named send may be discovered but is never clicked until ready',
   assert.equal(page.sends, 1);
   assert.ok(page.sentAt >= 2000);
 });
+
+function shellPage(options = {}) {
+  const page = structuralPage({ marked: true, noSend: true, ...options });
+  const { document, input, location } = page;
+  input.tagName = 'TEXTAREA';
+  input.value = options.draft || '';
+  document.visibilityState = 'visible';
+  const query = document.querySelectorAll;
+  document.querySelectorAll = selector => {
+    if (selector.includes('data-composer-navigation-target="reasoning"') ||
+        selector.includes('data-testid="send-button"')) return [];
+    return query(selector);
+  };
+  page.reloads = 0;
+  location.reload = () => { page.reloads++; };
+  return page;
+}
+
+test('stalled shell requests one pre-write reload and exits without sending', async () => {
+  const page = shellPage();
+  await page.run();
+  assert.equal(page.reloads, 1);
+  assert.ok(page.elapsedMs >= 12000 && page.elapsedMs < 13000);
+  assert.equal(page.input.value, '');
+  assert.equal(page.sends, 0);
+  assert.equal(page.location.searchParams.get('q'), 'Test prompt');
+});
+
+for (const [name, options] of [
+  ['already reloaded', { navigation: 'reload' }],
+  ['history navigation', { navigation: 'back_forward' }],
+  ['existing draft', { draft: 'private draft' }],
+  ['offline', { online: false }],
+  ['manual interaction', {}]
+]) test('no automatic startup reload for ' + name, async () => {
+  const page = shellPage(options);
+  if (name === 'manual interaction') page.interact({ type: 'pointerdown', isTrusted: true, target: page.input });
+  await assert.rejects(page.run(), /E11/);
+  assert.equal(page.reloads, 0);
+  assert.equal(page.sends, 0);
+});
+
+test('slow hydration replaces the shell before recovery and sends once', async () => {
+  let hydrated = false;
+  const page = shellPage({ onTick({ now, input, document, trigger, form, send }) {
+    if (now < 11000 || hydrated) return;
+    hydrated = true;
+    input.tagName = 'DIV';
+    const query = document.querySelectorAll;
+    document.querySelectorAll = selector => {
+      if (selector.includes('data-composer-markdown')) return [input];
+      if (selector.includes('data-composer-navigation-target="reasoning"')) return [trigger];
+      return query(selector);
+    };
+    form.querySelectorAll = selector => selector.includes('data-testid="send-button"') ? [send] : [];
+  } });
+  await page.run();
+  assert.equal(page.reloads, 0);
+  assert.equal(page.sends, 1);
+});

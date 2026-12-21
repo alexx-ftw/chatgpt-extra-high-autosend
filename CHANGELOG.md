@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2 - 2026-12-21
+
+- Recuperación única de un arranque bloqueado con textarea provisional vacío, antes de escribir o enviar. El diagnóstico indica si la navegación fue una recarga.
+
 ## 1.4.1 - 2026-12-21
 
 - Confirma Instant con el anuncio de Power y la etiqueta visible cuando el atributo interno no coincide. La confirmación adicional caduca a los tres segundos y se descarta al cambiar el botón o el nivel.

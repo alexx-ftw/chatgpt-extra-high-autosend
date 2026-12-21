@@ -177,6 +177,7 @@ function readyComposer(nextUrl, options = {}) {
     }
   };
   const window = { ...listeners(windowListeners) };
+  window.performance = { getEntriesByType: () => [{ type: options.navigation || 'navigate' }] };
   window.self = window.top = window;
   window.getSelection = () => ({ removeAllRanges() {}, addRange() {} });
   const history = { state: null, replaceState: (_state, _title, value) => {
@@ -184,7 +185,7 @@ function readyComposer(nextUrl, options = {}) {
   } };
   const context = vm.createContext({
     URL, document, location, window, history, statuses, console,
-    navigator: { clipboard: { async writeText(text) { clipboard.push(text); } } },
+    navigator: { onLine: options.online ?? true, clipboard: { async writeText(text) { clipboard.push(text); } } },
     Date: ClockDate, HTMLTextAreaElement: class {},
     DataTransfer: class { setData(_type, value) { this.text = value; } getData() { return this.text; } },
     ClipboardEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
