@@ -182,3 +182,48 @@ test('Power confirms Instant when closing replaces none with a custom code', asy
   page.trigger.setAttribute('data-selected-reasoning-effort', 'medium');
   assert.equal(page.isInstant(), false);
 });
+
+function remount({ gap = 160, label = 'Instant', value = 'custom', split = false } = {}) {
+  let closed, restored, original, replacement;
+  const page = readyComposer(null, {
+    split,
+    onControlEvent({ trigger, event, now }) {
+      trigger.setAttribute('data-selected-reasoning-effort', 'custom');
+      if (event.key === 'Escape') closed = now;
+    },
+    onTick({ now, document, trigger, form }) {
+      if (closed == null || restored != null) return;
+      if (!original) {
+        original = document.querySelectorAll;
+        const query = form.querySelectorAll;
+        form.querySelectorAll = s => s.includes('model-switcher-dropdown-button') ? [] : query(s);
+        document.querySelectorAll = s => s.includes('data-composer-navigation-target="reasoning"')
+          ? (replacement ? [replacement] : []) : original(s);
+      }
+      if (now - closed >= gap) {
+        restored = now;
+        replacement = { ...trigger, innerText: label, getAttribute: key =>
+          key === 'data-selected-reasoning-effort' ? value : trigger.getAttribute(key) };
+      }
+    }
+  });
+  page.trigger.setAttribute('data-selected-reasoning-effort', 'custom');
+  return { page, restored: () => restored };
+}
+
+for (const gap of [0, 160]) test('Instant survives button replacement with gap ' + gap, async () => {
+  const { page, restored } = remount({ gap, split: !gap });
+  await page.run();
+  assert.ok(page.sentAt >= restored() + 140 && page.sentAt < 1000);
+  assert.equal(page.sends, 1);
+  assert.equal(page.createdPanels, 0);
+  if (gap) assert.match(page.diagnostic(), /Confirmación del selector: selector=ausente/);
+});
+
+for (const options of [{ label: 'High' }, { value: 'medium' }, { gap: 4000 }]) {
+  test('replacement cannot inherit incompatible or expired Power confirmation ' + JSON.stringify(options), async () => {
+    const { page } = remount(options);
+    await assert.rejects(page.run(), /El botón no confirma Instant/);
+    assert.equal(page.sends, 0);
+  });
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3 - 2026-12-24
+
+- Conserva la confirmación reciente de Power si el selector de Instant desaparece y vuelve con el mismo estado y editor. Reinicia la comprobación de estabilidad antes del clic.
+
 ## 1.4.2 - 2026-12-21
 
 - Recuperación única de un arranque bloqueado con textarea provisional vacío, antes de escribir o enviar. El diagnóstico indica si la navegación fue una recarga.

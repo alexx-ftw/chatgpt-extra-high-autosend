@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChatGPT - ?q= + Extra High + autoenviar
 // @namespace    chatgpt.extra-high-autosend
-// @version      1.4.2
+// @version      1.4.3
 // @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Instant y envía una vez.
 // @homepageURL  https://github.com/alexx-ftw/chatgpt-extra-high-autosend
 // @supportURL   https://github.com/alexx-ftw/chatgpt-extra-high-autosend/issues
@@ -27,7 +27,7 @@
   if (window.top !== window.self || url.pathname !== '/' ||
       !prompt?.trim() || prompt.trim() === '%s') return;
 
-  const VERSION = '1.4.2';
+  const VERSION = '1.4.3';
   const RUN_KEY = '__chatgptQExtraHighV1__';
   const previousRun = window[RUN_KEY];
   if (!previousRun) window[RUN_KEY] = VERSION;
@@ -241,22 +241,34 @@
   }
 
   const effortValue = node => normalize(node?.getAttribute('data-selected-reasoning-effort')).toLowerCase();
-  // Respaldo limitado al botón y al valor observados durante esta selección.
+  // Power solo acredita esta selección durante tres segundos, incluso si React sustituye el botón.
   let powerProof = null;
   function isInstant() {
     const trigger = effort();
     const value = effortValue(trigger);
     const label = effortLabel(trigger);
     const explicit = targetLabel(label);
-    if (powerProof && (trigger !== powerProof.trigger ||
-        !explicit || Date.now() > powerProof.until)) powerProof = null;
+    if (powerProof && Date.now() > powerProof.until) powerProof = null;
+    // Un intervalo sin botón reinicia la estabilidad, pero no contradice Power.
+    if (!trigger) return false;
+    if (powerProof && !explicit) powerProof = null;
+    if (powerProof && trigger !== powerProof.trigger) {
+      const input = editor();
+      if (!input || input !== powerProof.input || !matchesPrompt(input) ||
+          trigger.getAttribute('aria-expanded') === 'true' || value !== powerProof.value) {
+        powerProof = null;
+      } else {
+        powerProof.trigger = trigger;
+        record('Selector sustituido. Instant sigue visible en el mismo editor. Verificando estabilidad.');
+      }
+    }
     if (powerProof && trigger.getAttribute('aria-expanded') !== 'true') {
       // Al cerrar, algunas variantes sustituyen el atributo por un código propio.
       if (powerProof.closed && value !== powerProof.value) powerProof = null;
       else if (value !== powerProof.value && levelNames(value).length) powerProof = null;
       else { powerProof.closed = true; powerProof.value = value; }
     }
-    if (!trigger || trigger.matches(':disabled') || trigger.getAttribute('aria-disabled') === 'true') return false;
+    if (trigger.matches(':disabled') || trigger.getAttribute('aria-disabled') === 'true') return false;
     // «none» por sí solo también puede significar otro modo.
     if (levelNames(label).length) return explicit && (!value || [TARGET_EFFORT, 'none'].includes(value) || !!powerProof);
     return value === TARGET_EFFORT;
@@ -826,7 +838,7 @@
         const value = effortValue(trigger);
         // Power debe anunciar Instant explícitamente. Una posición numérica no basta.
         if (trigger && targetLabel(state.label)) {
-          powerProof = { trigger, value, until: Date.now() + 3000 };
+          powerProof = { trigger, value, input: editorCandidates(painted)[0], until: Date.now() + 3000 };
         }
         record('Instant leído en Power: ' + state.key);
         return;
