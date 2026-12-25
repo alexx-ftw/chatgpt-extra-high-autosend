@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4 - 2026-12-25
+
+- Vuelve a verificar Instant una vez si se reconstruye el compositor y se pierde la confirmación reciente. Añade pruebas con enlaces anidados en `?prompt=` y `?q=`.
+
 ## 1.4.3 - 2026-12-24
 
 - Conserva la confirmación reciente de Power si el selector de Instant desaparece y vuelve con el mismo estado y editor. Reinicia la comprobación de estabilidad antes del clic.

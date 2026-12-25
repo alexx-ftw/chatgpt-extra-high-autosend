@@ -10,7 +10,7 @@ assert.ok(seam > 0);
 // Run the real main(), guards, waits and send path against a minimal DOM double
 // matching a ready composer. This is not an integration test with ChatGPT.
 function readyComposer(nextUrl, options = {}) {
-  const location = new URL('https://chatgpt.com/?q=Test%20prompt');
+  const location = new URL(options.initialUrl ?? 'https://chatgpt.com/?q=Test%20prompt');
   let now = 0, changed = false, sends = 0, pastes = 0, fallbackEdits = 0;
   let pendingPaste = null;
   let sentAt = null, confirmedAt = null, removedAt = null;

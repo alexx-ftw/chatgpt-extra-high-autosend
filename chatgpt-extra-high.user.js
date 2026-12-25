@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChatGPT - ?q= + Extra High + autoenviar
 // @namespace    chatgpt.extra-high-autosend
-// @version      1.4.3
+// @version      1.4.4
 // @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Instant y envía una vez.
 // @homepageURL  https://github.com/alexx-ftw/chatgpt-extra-high-autosend
 // @supportURL   https://github.com/alexx-ftw/chatgpt-extra-high-autosend/issues
@@ -27,7 +27,7 @@
   if (window.top !== window.self || url.pathname !== '/' ||
       !prompt?.trim() || prompt.trim() === '%s') return;
 
-  const VERSION = '1.4.3';
+  const VERSION = '1.4.4';
   const RUN_KEY = '__chatgptQExtraHighV1__';
   const previousRun = window[RUN_KEY];
   if (!previousRun) window[RUN_KEY] = VERSION;
@@ -900,7 +900,11 @@
     }
   }
 
+  let recheckedPower = false;
   async function waitForEffortConfirmation() {
+    const initialProof = powerProof;
+    const recheck = Symbol('recheck Power');
+    let pendingTrigger = null, pendingInput = null, pendingSince = 0;
     // Power y el botón cerrado no siempre se actualizan juntos. Releer el nodo
     // actual, sin conservar el anterior ni tomar su ausencia como confirmación.
     // Usar el plazo GLOBAL restante, no un corte adicional a los ocho segundos.
@@ -928,10 +932,33 @@
         lastEffortConfirmation = summary;
         record('Confirmación del selector: ' + summary);
       }
+      // Si React reconstruye el compositor, leer Power de nuevo en el control
+      // actual. El texto y la etiqueta por sí solos nunca autorizan el clic.
+      if (!recheckedPower && initialProof && !target && usable && !open &&
+          targetLabel(label) && enabled(input) && matchesPrompt(input) &&
+          (trigger !== initialProof.trigger || input !== initialProof.input) &&
+          (value === initialProof.value || !levelNames(value).length) &&
+          Date.now() <= initialProof.until) {
+        if (trigger !== pendingTrigger || input !== pendingInput) {
+          pendingTrigger = trigger;
+          pendingInput = input;
+          pendingSince = Date.now();
+        }
+        if (Date.now() - pendingSince >= 200) return recheck;
+      } else {
+        pendingTrigger = pendingInput = null;
+      }
       // La identidad del botón reinicia la ventana cuando React lo reemplaza.
       // La comprobación conjunta de texto/nivel/Enviar sigue haciéndose después.
       return usable && target && !open ? trigger : null;
     }, TIMEOUT_MS, READY_STABLE_MS);
+    if (confirmed === recheck) {
+      guard();
+      recheckedPower = true;
+      powerProof = null;
+      record('Compositor sustituido. Volviendo a comprobar Instant en Power una vez.');
+      return selectInstant();
+    }
     if (confirmed) return confirmed;
     throw new Error('El botón no confirma Instant después de cerrar Power. ' +
       'Agotado el plazo global; no se ha enviado. Último estado: ' + lastEffortConfirmation);

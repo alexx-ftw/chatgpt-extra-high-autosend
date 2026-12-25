@@ -227,3 +227,39 @@ for (const options of [{ label: 'High' }, { value: 'medium' }, { gap: 4000 }]) {
     assert.equal(page.sends, 0);
   });
 }
+
+for (const key of ['prompt', 'q']) {
+  test('fresh Power check after both controls remount with nested URL in ' + key, async () => {
+    const expected = 'Resume https://www.youtube.com/watch?v=example1234';
+    const initialUrl = 'https://chatgpt.com/?' + key +
+      '=Resume+https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dexample1234';
+    let closed = false, replaced = false, openings = 0;
+    const page = readyComposer('/', {
+      initialUrl, empty: true,
+      onControlEvent({ trigger, event }) {
+        trigger.setAttribute('data-selected-reasoning-effort', 'custom');
+        if (event.key === 'ArrowDown') openings++;
+        if (event.key === 'Escape') closed = true;
+      },
+      onTick({ trigger, input, document }) {
+        if (!closed || replaced) return;
+        replaced = true;
+        const query = document.querySelectorAll;
+        const nextInput = { ...input };
+        const nextTrigger = new Proxy(trigger, {});
+        document.querySelectorAll = selector => {
+          if (selector.includes('data-composer-navigation-target="reasoning"')) return [nextTrigger];
+          if (selector.includes('data-composer-markdown')) return [nextInput];
+          return query(selector);
+        };
+      }
+    });
+    page.trigger.setAttribute('data-selected-reasoning-effort', 'custom');
+    await page.run();
+    assert.equal(page.findEditor().innerText, expected);
+    assert.equal(openings, 2);
+    assert.equal(page.sends, 1);
+    assert.ok(page.sentAt < 2000);
+    assert.equal(page.createdPanels, 0);
+  });
+}

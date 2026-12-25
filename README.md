@@ -2,13 +2,13 @@
 
 Userscript para abrir ChatGPT con texto en la URL, seleccionar **Instant** y solicitar el envío una sola vez.
 
-**Versión: 1.4.3.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
+**Versión: 1.4.4.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
 
 El nombre de instalación conserva «Extra High» para mantener las actualizaciones automáticas. Desde la versión 1.4.0 el objetivo es **Instant**. Si el nivel no está disponible, el script se detiene sin enviar.
 
-## Sustitución del selector (1.4.3)
+## Sustitución del selector (1.4.4)
 
-Si el botón desaparece tras cerrar Power, el script espera a que vuelva. Durante los tres segundos posteriores a la lectura de Instant en Power, un botón nuevo puede conservar esa confirmación si muestra Instant, mantiene el mismo atributo de esfuerzo y el mismo editor conserva la consulta. El script vuelve a comprobar la estabilidad del botón y las condiciones de envío. La sustitución no prolonga esos tres segundos.
+Si el botón desaparece tras cerrar Power, el script espera a que vuelva. Durante los tres segundos posteriores a la lectura de Instant en Power, un botón nuevo puede conservar esa confirmación si muestra Instant, mantiene el mismo atributo de esfuerzo y el mismo editor conserva la consulta. El script vuelve a comprobar la estabilidad del botón y las condiciones de envío. La sustitución no prolonga esos tres segundos. Si durante ese intervalo se sustituye también el editor y sigue mostrando la consulta original, el script puede volver a abrir Power una vez para obtener una confirmación nueva antes del único envío.
 
 ## Recuperación de arranque (1.4.2)
 
