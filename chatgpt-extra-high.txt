@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChatGPT - ?q= + Extra High + autoenviar
 // @namespace    chatgpt.extra-high-autosend
-// @version      1.4.4
+// @version      1.4.5
 // @description  ?q= y ?prompt=: detecta el editor data-composer-markdown, selecciona Instant y envía una vez.
 // @homepageURL  https://github.com/alexx-ftw/chatgpt-extra-high-autosend
 // @supportURL   https://github.com/alexx-ftw/chatgpt-extra-high-autosend/issues
@@ -27,7 +27,7 @@
   if (window.top !== window.self || url.pathname !== '/' ||
       !prompt?.trim() || prompt.trim() === '%s') return;
 
-  const VERSION = '1.4.4';
+  const VERSION = '1.4.5';
   const RUN_KEY = '__chatgptQExtraHighV1__';
   const previousRun = window[RUN_KEY];
   if (!previousRun) window[RUN_KEY] = VERSION;
@@ -822,6 +822,54 @@
     return await waitForPowerChange(current);
   }
 
+  const atMinimum = state => state.value !== null && state.min !== null
+    ? state.value === state.min : /,\s*1\s+(?:of|de)\s+\d+/i.test(state.label);
+  const astraLight = state => state && atMinimum(state) && /\bLight\b/i.test(state.label) &&
+    (/\bAstra\b/i.test(state.label) ||
+      (/^Light\b/i.test(state.label) && /\bAstra\b/i.test(effortLabel(effort()))));
+  let triedSol = false;
+  async function switchAstraToSol() {
+    const failure = 'E23: Astra llega hasta Light. No se pudo confirmar GPT-6.2 Sol para buscar Instant. No envío.';
+    const unique = (selector, accept) => {
+      const nodes = menuScopes().flatMap(scope => [...scope.querySelectorAll(selector)])
+        .filter(node => enabled(node) && accept(node));
+      return nodes.length === 1 ? nodes[0] : null;
+    };
+    const toggle = unique('[data-model-picker-view-toggle="true"]',
+      node => node.getAttribute('data-interactive') !== 'false');
+    if (!toggle || triedSol) throw new Error(failure);
+    triedSol = true;
+    guard();
+    record('Astra tiene Light como mínimo. Buscando GPT-6.2 Sol para seleccionar Instant.');
+    toggle.click();
+    const sol = await waitFor(() => unique('[role="menuitemradio"]', node =>
+      /^GPT-6\.2 Sol$/i.test(selectedLabelText(node)) &&
+      node.getAttribute('aria-checked') !== 'true' && node.getAttribute('data-locked') !== 'true' &&
+      !node.closest('[data-disabled], [aria-disabled="true"]')), failure, 2000, READY_STABLE_MS);
+    guard();
+    sol.click();
+    // El selector puede cerrarse, volver a la pista o mantener la lista visible.
+    const hasSol = () => {
+      const header = unique('[data-model-picker-view-toggle="true"]', () => true);
+      return [effortLabel(effort()), selectedLabelText(header), readPower()?.label]
+        .some(text => /\b6\.2\s+Sol\b/i.test(text || ''));
+    };
+    await waitFor(() => {
+      const button = effort();
+      if (!button || (!enabled(button) && !menuScopes().length)) return null;
+      if (sol.isConnected && sol.getAttribute('aria-checked') === 'true') return button;
+      return hasSol() || (!menuScopes().length && button.getAttribute('aria-expanded') !== 'true') ? button : null;
+    }, failure, 3500, READY_STABLE_MS);
+    if (!readPower()) {
+      if (menuScopes().length) await closeEffortMenu(effort());
+      await openEffortMenu();
+    }
+    await waitFor(() => {
+      const power = readPower();
+      return power && !power.disabled && !/\bAstra\b/i.test(power.label) && hasSol() && power.control;
+    }, failure, 3500, READY_STABLE_MS);
+  }
+
   async function adjustPower() {
     powerProof = null;
     let state = readPower();
@@ -843,7 +891,20 @@
         record('Instant leído en Power: ' + state.key);
         return;
       }
-      if (state.value !== null && state.min !== null && state.value <= state.min) break;
+      if (atMinimum(state)) {
+        // El anuncio puede ir un render por detrás de la posición del deslizador.
+        const settled = await waitForValue(() => {
+          const current = readPower();
+          return current && !current.disabled && (powerIsTarget(current) || astraLight(current)) && current.key;
+        }, 400, READY_STABLE_MS);
+        if (!settled) break;
+        const current = readPower();
+        if (powerIsTarget(current)) continue;
+        if (!astraLight(current)) break;
+        await switchAstraToSol();
+        visited.clear();
+        continue;
+      }
       const visit = state.key + '|' + direction;
       if (visited.has(visit)) break;
       visited.add(visit);

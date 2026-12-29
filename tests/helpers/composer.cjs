@@ -81,12 +81,14 @@ function readyComposer(nextUrl, options = {}) {
   send.matches = selector => selector === ':disabled' && now < (options.sendEnabledAt || 0);
   const form = { querySelectorAll: () => [send] };
   input.closest = selector => selector === 'form' ? form : null;
-  const levels = options.split ? ['Instant', 'Light', 'Medium', 'High', 'Extra High', 'Pro'] : ['Instant', 'Standard', 'High', 'Extra High', 'Pro'];
-  const max = levels.length - 1;
-  let level = options.pro ? max : 0, menuOpen = false;
+  const astra = ['Light', 'Standard', 'Extended', 'High', 'Extra High', 'Max', 'Pro'];
+  let model = options.astra ? 'GPT-6.3 Astra ' : '';
+  let levels = options.astra ? astra : options.split ? ['Instant', 'Light', 'Medium', 'High', 'Extra High', 'Pro'] : ['Instant', 'Standard', 'High', 'Extra High', 'Pro'];
+  let max = levels.length - 1;
+  let level = options.astra ? 1 : options.pro ? max : 0, menuOpen = false;
   function reflectLevel() {
-    trigger.innerText = levels[level];
-    trigger.setAttribute('data-selected-reasoning-effort', level === 0 ? 'none' : 'medium');
+    trigger.innerText = model + levels[level];
+    trigger.setAttribute('data-selected-reasoning-effort', level === 0 ? (levels === astra ? 'low' : 'none') : 'medium');
     trigger.setAttribute('aria-expanded', String(menuOpen));
   }
   const thumb = node({ 'role': 'slider', 'aria-valuemin': '0', 'aria-valuemax': String(max) });
@@ -104,9 +106,27 @@ function readyComposer(nextUrl, options = {}) {
     } : null;
   }
   const announcement = node({ role: 'status' });
-  Object.defineProperty(announcement, 'textContent', { get: () => levels[level] + ', ' + (level + 1) + ' of ' + levels.length + '.' });
+  Object.defineProperty(announcement, 'textContent', { get: () => model + levels[level] + ', ' + (level + 1) + ' of ' + levels.length + '.' });
   const menu = node({ 'role': 'menu', 'data-state': 'open' });
-  menu.querySelectorAll = selector => selector.includes('data-reasoning-slider') ? [row] : [];
+  let listing = false;
+  const toggle = node({});
+  toggle.click = () => { listing = true; };
+  const sol = node(options.locked ? { 'aria-disabled': 'true' } : {});
+  sol.innerText = 'GPT-6.2 Sol';
+  sol.click = () => {
+    model = 'GPT-6.2 Sol ';
+    levels = [options.noInstant ? 'Light' : 'Instant', 'Light', 'Medium', 'High', 'Extra High', 'Pro'];
+    max = levels.length - 1;
+    level = 2;
+    listing = false;
+    menuOpen = !options.closeOnModel;
+    reflectLevel();
+  };
+  menu.querySelectorAll = selector => {
+    if (options.astra && listing) return selector.includes('menuitemradio') && !options.noSol ? [sol] : [];
+    if (options.astra && selector.includes('data-model-picker-view-toggle')) return [toggle];
+    return selector.includes('data-reasoning-slider') ? [row] : [];
+  };
   menu.contains = element => [menu, row, thumb].includes(element);
   function keyEvent(event, from) {
     if (event.type !== 'keydown') return;

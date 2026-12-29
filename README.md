@@ -2,9 +2,13 @@
 
 Userscript para abrir ChatGPT con texto en la URL, seleccionar **Instant** y solicitar el envío una sola vez.
 
-**Versión: 1.4.4.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
+**Versión: 1.4.5.** Proyecto no oficial, no afiliado a OpenAI. El panel solo aparece ante errores, fallos o advertencias. Conserva las correcciones de URL, el ajuste de Instant, el envío único y las actualizaciones automáticas.
 
 El nombre de instalación conserva «Extra High» para mantener las actualizaciones automáticas. Desde la versión 1.4.0 el objetivo es **Instant**. Si el nivel no está disponible, el script se detiene sin enviar.
+
+## Instant con Astra (1.4.5)
+
+Si Power muestra Light como mínimo de Astra, el script busca GPT-6.2 Sol en la lista de modelos. Solo selecciona una opción inequívoca y habilitada. Comprueba de nuevo Power y exige Instant antes de enviar. Si falla, puede quedar seleccionado el último modelo o nivel probado. El script nunca envía con Light.
 
 ## Sustitución del selector (1.4.4)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.5 - 2026-12-29
+
+- Si Astra se detiene en Light, busca GPT-6.2 Sol una vez y verifica Instant. Espera la actualización del anuncio al llegar al mínimo del deslizador.
+
 ## 1.4.4 - 2026-12-25
 
 - Vuelve a verificar Instant una vez si se reconstruye el compositor y se pierde la confirmación reciente. Añade pruebas con enlaces anidados en `?prompt=` y `?q=`.
